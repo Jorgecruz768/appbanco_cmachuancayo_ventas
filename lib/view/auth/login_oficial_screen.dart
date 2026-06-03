@@ -22,12 +22,18 @@ class _LoginOficialScreenState extends State<LoginOficialScreen> {
     super.dispose();
   }
 
-  void _intentarLogin() {
-    final exito = _viewModel.login(
+  // ✅ EL MÉTODO VA AQUÍ, DENTRO DE LA CLASE
+  void _intentarLogin() async {
+    setState(() {});
+
+    final exito = await _viewModel.login(
       _codigo.text.trim(),
       _contrasena.text.trim(),
     );
 
+     // 👇 Agrega esta línea para verificar que la pantalla sigue montada
+    if (!mounted) return;
+    
     if (exito) {
       Navigator.pushReplacementNamed(context, '/cartera');
     } else {
