@@ -36,8 +36,10 @@ class CarteraViewModel extends ChangeNotifier {
       '${DateTime.now().year}';
 
   List<ClienteCartera> clientes = [];
+  String filtroActual = 'Todos';
   bool isLoading = false;
   String? errorMensaje;
+  String busquedaTexto = '';
 
   int get totalVisitas => clientes.length;
   int get visitados => clientes.where((c) => c.estado == 'visitado').length;
@@ -99,7 +101,7 @@ class CarteraViewModel extends ChangeNotifier {
         final distrito = partes.length > 1 ? partes.last.trim() : direccion;
 
         return ClienteCartera(
-          id: item['id'],
+          id: cliente['id'],
           nombre: '${cliente['nombres']} ${cliente['apellidos']}',
           tipoGestion: item['tipo_gestion'],
           estado: item['estado_visita'],
@@ -123,4 +125,44 @@ class CarteraViewModel extends ChangeNotifier {
   await _supabase.auth.signOut();
   notifyListeners();
   }
+  void setFiltro(String filtro) {
+  filtroActual = filtro;
+  notifyListeners();
+  }
+  void setBusqueda(String texto) {
+  busquedaTexto = texto;
+  notifyListeners();
+  }
+
+  List<ClienteCartera> get clientesFiltrados {
+  List<ClienteCartera> resultado = [];
+  
+  // Aplicar filtro por tipo
+  if (filtroActual == 'Todos') {
+    resultado = clientes;
+  } else if (filtroActual == 'Renovaciones') {
+    resultado = clientes.where((c) => c.tipoGestion == 'RENOVACION').toList();
+  } else if (filtroActual == 'Nuevas') {
+    resultado = clientes.where((c) => c.tipoGestion == 'NUEVA_SOLICITUD').toList();
+  } else if (filtroActual == 'En mora') {
+    resultado = clientes.where((c) => c.tipoGestion == 'RECUPERACION_MORA').toList();
+  } else if (filtroActual == 'Visitados') {
+    resultado = clientes.where((c) => c.estado == 'visitado').toList();
+  } else {
+    resultado = clientes;
+  }
+  
+  // Aplicar búsqueda por nombre o DNI
+  if (busquedaTexto.isNotEmpty) {
+    resultado = resultado.where((c) {
+      final nombreCompleto = c.nombre.toLowerCase();
+      final dniSearch = c.dni;
+      final busqueda = busquedaTexto.toLowerCase();
+      return nombreCompleto.contains(busqueda) || dniSearch.contains(busqueda);
+    }).toList();
+  }
+  
+  return resultado;
+  }
+  
 }

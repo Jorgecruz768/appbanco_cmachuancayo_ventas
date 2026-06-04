@@ -7,8 +7,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://ekyjnnbvonpldzssnhjc.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVreWpubmJ2b25wbGR6c3NuaGpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MTQxMTgsImV4cCI6MjA5NjA5MDExOH0.YYY76Tnoseb6Fi_kRJISPiBZQY0Se5k9E21o_bkSCVA',
+    url: 'https://zjshfbpwbokbzkqbaohz.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpqc2hmYnB3Ym9rYnprcWJhb2h6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MjI1MjgsImV4cCI6MjA5NjA5ODUyOH0.aqYHQXObNdNIpekNeZjFHoBARXAnx_MSM_HuZ80qT7g',
   );
 
   runApp(const MainApp());
@@ -25,6 +25,7 @@ class MainApp extends StatelessWidget {
       theme: AppTheme.theme,
       initialRoute: '/',
       routes: AppRouter.routes,
+      onGenerateRoute: AppRouter.onGenerateRoute,
     );
   }
 }

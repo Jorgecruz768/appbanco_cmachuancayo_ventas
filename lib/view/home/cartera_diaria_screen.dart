@@ -209,6 +209,93 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
                         ),
                         const SizedBox(height: 16),
                       ],
+                      // --- Filtros ---
+                      SizedBox(
+                        height: 40,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            FilterChip(
+                              label: const Text('Todos'),
+                              selected: _viewModel.filtroActual == 'Todos',
+                              onSelected: (_) => _viewModel.setFiltro('Todos'),
+                              backgroundColor: AppTheme.grisMedio,
+                              selectedColor: AppTheme.rojo,
+                              labelStyle: TextStyle(
+                                color: _viewModel.filtroActual == 'Todos' ? AppTheme.blanco : AppTheme.grisTexto,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('Renovaciones'),
+                              selected: _viewModel.filtroActual == 'Renovaciones',
+                              onSelected: (_) => _viewModel.setFiltro('Renovaciones'),
+                              backgroundColor: AppTheme.grisMedio,
+                              selectedColor: AppTheme.rojo,
+                              labelStyle: TextStyle(
+                                color: _viewModel.filtroActual == 'Renovaciones' ? AppTheme.blanco : AppTheme.grisTexto,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('Nuevas'),
+                              selected: _viewModel.filtroActual == 'Nuevas',
+                              onSelected: (_) => _viewModel.setFiltro('Nuevas'),
+                              backgroundColor: AppTheme.grisMedio,
+                              selectedColor: AppTheme.rojo,
+                              labelStyle: TextStyle(
+                                color: _viewModel.filtroActual == 'Nuevas' ? AppTheme.blanco : AppTheme.grisTexto,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('En mora'),
+                              selected: _viewModel.filtroActual == 'En mora',
+                              onSelected: (_) => _viewModel.setFiltro('En mora'),
+                              backgroundColor: AppTheme.grisMedio,
+                              selectedColor: AppTheme.rojo,
+                              labelStyle: TextStyle(
+                                color: _viewModel.filtroActual == 'En mora' ? AppTheme.blanco : AppTheme.grisTexto,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('Visitados'),
+                              selected: _viewModel.filtroActual == 'Visitados',
+                              onSelected: (_) => _viewModel.setFiltro('Visitados'),
+                              backgroundColor: AppTheme.grisMedio,
+                              selectedColor: AppTheme.rojo,
+                              labelStyle: TextStyle(
+                                color: _viewModel.filtroActual == 'Visitados' ? AppTheme.blanco : AppTheme.grisTexto,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      
+                      // --- Búsqueda ---
+                      Container(
+                        margin: const EdgeInsets.only(top: 8, bottom: 8),
+                        child: TextField(
+                          style: const TextStyle(color: AppTheme.blanco),
+                          decoration: InputDecoration(
+                            hintText: 'Buscar por nombre o DNI...',
+                            hintStyle: const TextStyle(color: AppTheme.grisTexto),
+                            prefixIcon: const Icon(Icons.search, color: AppTheme.rojo),
+                            filled: true,
+                            fillColor: AppTheme.grisMedio,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          onChanged: (value) {
+                            _viewModel.setBusqueda(value);
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 8),
 
                       // --- Título lista ---
                       const Text(
@@ -225,151 +312,166 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
                       ListView.separated(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _viewModel.clientes.length,
-                        separatorBuilder: (_, _) =>  // ← CAMBIADO: __ por _
-                            const SizedBox(height: 10),
+                        itemCount: _viewModel.clientesFiltrados.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
-                          final cliente = _viewModel.clientes[index];
+                          final cliente = _viewModel.clientesFiltrados[index];
                           final esVisitado = cliente.estado == 'visitado';
 
-                          return Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: esVisitado
-                                  ? AppTheme.grisMedio.withValues(alpha: 0.5)  // ← CAMBIADO
-                                  : AppTheme.grisMedio,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                // --- Avatar ---
-                                CircleAvatar(
-                                  backgroundColor: esVisitado
-                                      ? Colors.grey
-                                      : AppTheme.rojo,
-                                  child: esVisitado
-                                      ? const Icon(Icons.check,
-                                          color: AppTheme.blanco)
-                                      : Text(
-                                          cliente.nombre[0],
+                          return GestureDetector(
+                            onTap: () {
+                              print('ID del cliente: "${cliente.id}"');
+                              print('Longitud: ${cliente.id.length}');
+                              print('Primer caracter: "${cliente.id[0]}"');
+                              
+                              Navigator.pushNamed(
+                                context,
+                                '/ficha',
+                                arguments: {
+                                  'clienteId': cliente.id,
+                                  'nombreCliente': cliente.nombre,
+                                },
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: esVisitado
+                                    ? AppTheme.grisMedio.withValues(alpha: 0.5)
+                                    : AppTheme.grisMedio,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  // --- Avatar ---
+                                  CircleAvatar(
+                                    backgroundColor: esVisitado
+                                        ? Colors.grey
+                                        : AppTheme.rojo,
+                                    child: esVisitado
+                                        ? const Icon(Icons.check,
+                                            color: AppTheme.blanco)
+                                        : Text(
+                                            cliente.nombre[0],
+                                            style: const TextStyle(
+                                              color: AppTheme.blanco,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                  ),
+                                  const SizedBox(width: 12),
+
+                                  // --- Info ---
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          cliente.nombre,
+                                          style: TextStyle(
+                                            color: esVisitado
+                                                ? Colors.grey
+                                                : AppTheme.blanco,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'DNI: ***${cliente.dni.substring(cliente.dni.length - 3)} · ${cliente.distrito}',
                                           style: const TextStyle(
-                                            color: AppTheme.blanco,
+                                            color: AppTheme.grisTexto,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: _colorTipo(cliente.tipoGestion)
+                                                    .withValues(alpha: 0.2),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                cliente.tipoGestion
+                                                    .replaceAll('_', ' '),
+                                                style: TextStyle(
+                                                  color: _colorTipo(
+                                                      cliente.tipoGestion),
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: _colorEstado(cliente.estado)
+                                                    .withValues(alpha: 0.2),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                cliente.estado.toUpperCase(),
+                                                style: TextStyle(
+                                                  color: _colorEstado(
+                                                      cliente.estado),
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  // --- Prioridad ---
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: cliente.prioridad == 'alta'
+                                              ? AppTheme.rojo.withValues(alpha: 0.2)
+                                              : cliente.prioridad == 'media'
+                                                  ? Colors.orange.withValues(alpha: 0.2)
+                                                  : Colors.grey.withValues(alpha: 0.2),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          cliente.prioridad.toUpperCase(),
+                                          style: TextStyle(
+                                            color: cliente.prioridad == 'alta'
+                                                ? AppTheme.rojo
+                                                : cliente.prioridad == 'media'
+                                                    ? Colors.orange
+                                                    : Colors.grey,
+                                            fontSize: 10,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
-                                ),
-                                const SizedBox(width: 12),
-
-                                // --- Info ---
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        cliente.nombre,
-                                        style: TextStyle(
-                                          color: esVisitado
-                                              ? Colors.grey
-                                              : AppTheme.blanco,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'DNI: ***${cliente.dni.substring(cliente.dni.length - 3)} · ${cliente.distrito}',
-                                        style: const TextStyle(
-                                          color: AppTheme.grisTexto,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: _colorTipo(cliente.tipoGestion)
-                                                  .withValues(alpha: 0.2),  // ← CAMBIADO
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              cliente.tipoGestion
-                                                  .replaceAll('_', ' '),
-                                              style: TextStyle(
-                                                color: _colorTipo(
-                                                    cliente.tipoGestion),
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: _colorEstado(cliente.estado)
-                                                  .withValues(alpha: 0.2),  // ← CAMBIADO
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              cliente.estado.toUpperCase(),
-                                              style: TextStyle(
-                                                color: _colorEstado(
-                                                    cliente.estado),
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
                                       ),
                                     ],
                                   ),
-                                ),
-
-                                // --- Prioridad ---
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: cliente.prioridad == 'alta'
-                                            ? AppTheme.rojo.withValues(alpha: 0.2)  // ← CAMBIADO
-                                            : cliente.prioridad == 'media'
-                                                ? Colors.orange.withValues(alpha: 0.2)  // ← CAMBIADO
-                                                : Colors.grey.withValues(alpha: 0.2),  // ← CAMBIADO
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        cliente.prioridad.toUpperCase(),
-                                        style: TextStyle(
-                                          color: cliente.prioridad == 'alta'
-                                              ? AppTheme.rojo
-                                              : cliente.prioridad == 'media'
-                                                  ? Colors.orange
-                                                  : Colors.grey,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           );
                         },
