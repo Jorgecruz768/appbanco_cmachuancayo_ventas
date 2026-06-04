@@ -60,6 +60,13 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
         centerTitle: true,
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_add, color: AppTheme.blanco),
+            tooltip: 'Nueva pre-evaluación',
+            onPressed: () {
+              Navigator.pushNamed(context, '/preevaluacion');
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.logout, color: AppTheme.rojo),
             onPressed: () async {
               await _viewModel.logout();
