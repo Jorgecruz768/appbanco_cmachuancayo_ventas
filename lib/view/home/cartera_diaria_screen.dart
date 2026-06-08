@@ -62,15 +62,22 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
           IconButton(
             icon: const Icon(Icons.person_add, color: AppTheme.blanco),
             tooltip: 'Nueva pre-evaluación',
-            onPressed: () {
-              Navigator.pushNamed(context, '/preevaluacion');
-            },
+            onPressed: () => Navigator.pushNamed(context, '/preevaluacion'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline, color: AppTheme.blanco),
+            tooltip: 'Nueva solicitud',
+            onPressed: () => Navigator.pushNamed(context, '/solicitud'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.folder_open, color: AppTheme.blanco),
+            tooltip: 'Documentos',
+            onPressed: () => Navigator.pushNamed(context, '/documentos'),
           ),
           IconButton(
             icon: const Icon(Icons.logout, color: AppTheme.rojo),
             onPressed: () async {
               await _viewModel.logout();
-              if (!mounted) return;
               Navigator.pushReplacementNamed(context, '/');
             },
           ),
