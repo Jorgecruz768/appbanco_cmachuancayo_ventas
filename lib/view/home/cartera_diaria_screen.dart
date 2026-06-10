@@ -70,14 +70,15 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
             onPressed: () => Navigator.pushNamed(context, '/solicitud'),
           ),
           IconButton(
-            icon: const Icon(Icons.folder_open, color: AppTheme.blanco),
-            tooltip: 'Documentos',
-            onPressed: () => Navigator.pushNamed(context, '/documentos'),
+            icon: const Icon(Icons.security, color: AppTheme.blanco),
+            tooltip: 'Consulta buró',
+            onPressed: () => Navigator.pushNamed(context, '/buro'),
           ),
           IconButton(
             icon: const Icon(Icons.logout, color: AppTheme.rojo),
             onPressed: () async {
               await _viewModel.logout();
+              if (!mounted) return;
               Navigator.pushReplacementNamed(context, '/');
             },
           ),

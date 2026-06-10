@@ -11,7 +11,7 @@ class Documento {
   String? urlSubida;
   bool subiendo = false;
   bool subido = false;
-  String? solicitudId;
+  String? solicitudId; // No se usa aquí, se usa en el ViewModel
 
   Documento({
     required this.tipo,
@@ -46,43 +46,18 @@ class DocumentosViewModel extends ChangeNotifier {
   String? solicitudId;
 
   final List<Documento> documentos = [
-    Documento(
-      tipo: 'dni_anverso',
-      label: 'DNI Anverso',
-      obligatorio: true,
-    ),
-    Documento(
-      tipo: 'dni_reverso',
-      label: 'DNI Reverso',
-      obligatorio: true,
-    ),
-    Documento(
-      tipo: 'foto_negocio',
-      label: 'Foto del Negocio',
-      obligatorio: true,
-    ),
-    Documento(
-      tipo: 'foto_visita',
-      label: 'Foto con el Cliente',
-      obligatorio: true,
-    ),
-    Documento(
-      tipo: 'ruc',
-      label: 'RUC',
-      obligatorio: false,
-    ),
-    Documento(
-      tipo: 'recibo_servicios',
-      label: 'Recibo de Servicios',
-      obligatorio: false,
-    ),
+    Documento(tipo: 'dni_anverso', label: 'DNI Anverso', obligatorio: true),
+    Documento(tipo: 'dni_reverso', label: 'DNI Reverso', obligatorio: true),
+    Documento(tipo: 'foto_negocio', label: 'Foto del Negocio', obligatorio: true),
+    Documento(tipo: 'foto_visita', label: 'Foto con el Cliente', obligatorio: true),
+    Documento(tipo: 'ruc', label: 'RUC', obligatorio: false),
+    Documento(tipo: 'recibo_servicios', label: 'Recibo de Servicios', obligatorio: false),
   ];
 
   bool isLoading = false;
   String? errorMensaje;
-  bool get todosObligatoriosListos => documentos
-      .where((d) => d.obligatorio)
-      .every((d) => d.subido);
+  bool get todosObligatoriosListos =>
+      documentos.where((d) => d.obligatorio).every((d) => d.subido);
 
   Future<void> capturarDocumento(Documento doc, bool desdeCamara) async {
     try {
@@ -98,7 +73,6 @@ class DocumentosViewModel extends ChangeNotifier {
       doc.archivo = File(imagen.path);
       notifyListeners();
 
-      // Subir automáticamente
       await subirDocumento(doc);
     } catch (e) {
       errorMensaje = 'Error al capturar imagen: $e';
@@ -108,6 +82,11 @@ class DocumentosViewModel extends ChangeNotifier {
 
   Future<void> subirDocumento(Documento doc) async {
     if (doc.archivo == null) return;
+    if (solicitudId == null) {
+      errorMensaje = 'No hay solicitud asociada. No se puede subir el documento.';
+      notifyListeners();
+      return;
+    }
 
     doc.subiendo = true;
     errorMensaje = null;
@@ -117,16 +96,14 @@ class DocumentosViewModel extends ChangeNotifier {
       final user = _supabase.auth.currentUser;
       if (user == null) throw Exception('Sin sesión activa');
 
-      // Nombre del archivo
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final path = 'documentos/${user.id}/${doc.tipo}_$timestamp.jpg';
+      // ✅ Ruta corregida según RF-54: {solicitud_id}/{tipo_documento}.jpg
+      final path = '${solicitudId}/${doc.tipo}_$timestamp.jpg';
 
-      // Subir a Supabase Storage
       await _supabase.storage
           .from('documentos-solicitudes')
           .upload(path, doc.archivo!);
 
-      // Obtener URL pública
       final url = _supabase.storage
           .from('documentos-solicitudes')
           .getPublicUrl(path);
@@ -135,15 +112,12 @@ class DocumentosViewModel extends ChangeNotifier {
       doc.subido = true;
       doc.subiendo = false;
 
-      // Guardar en tabla si hay solicitud
-      if (solicitudId != null) {
-        await _supabase.from('solicitudes_documentos').insert({
-          'solicitud_id': solicitudId,
-          'tipo_documento': doc.tipo,
-          'storage_url': url,
-          'tamanio_kb': await doc.archivo!.length() ~/ 1024,
-        });
-      }
+      await _supabase.from('solicitudes_documentos').insert({
+        'solicitud_id': solicitudId,
+        'tipo_documento': doc.tipo,
+        'storage_url': url,
+        'tamanio_kb': await doc.archivo!.length() ~/ 1024,
+      });
 
       notifyListeners();
     } catch (e) {

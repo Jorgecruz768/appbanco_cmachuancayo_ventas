@@ -4,9 +4,8 @@ import '../view/home/cartera_diaria_screen.dart';
 import '../view/home/ficha_cliente_screen.dart';
 import '../view/home/preevaluacion_screen.dart';
 import '../view/home/solicitud_screen.dart';
-
-
-
+import '../view/home/buro_screen.dart';
+import '../view/home/transmision_screen.dart';
 
 class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
@@ -14,7 +13,7 @@ class AppRouter {
     '/cartera': (context) => const CarteraDiariaScreen(),
     '/preevaluacion': (context) => const PreEvaluacionScreen(),
     '/solicitud': (context) => const SolicitudScreen(),
-    
+    '/buro': (context) => const BuroScreen(),  // ← para navegación sin parámetros
   };
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -27,10 +26,25 @@ class AppRouter {
             nombreCliente: args['nombreCliente']!,
           ),
         );
+      case '/transmision':
+        final args = settings.arguments as Map<String, String>;
+        return MaterialPageRoute(
+          builder: (context) => TransmisionScreen(
+            solicitudId: args['solicitudId']!,
+            clienteNombre: args['clienteNombre']!,
+          ),
+        );
+      case '/buro':  // ← AGREGAR
+        final args = settings.arguments as Map<String, String>?;
+        return MaterialPageRoute(
+          builder: (context) => BuroScreen(
+            solicitudId: args?['solicitudId'],
+          ),
+        );
       default:
         return MaterialPageRoute(
           builder: (context) => const LoginOficialScreen(),
         );
-      }
     }
   }
+}

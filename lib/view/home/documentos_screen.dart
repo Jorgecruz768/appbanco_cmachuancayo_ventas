@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../viewmodel/documentos_viewmodel.dart';
 import '../../ui/theme/app_theme.dart';
+import '../home/transmision_screen.dart';
 
 class DocumentosScreen extends StatefulWidget {
   final String solicitudId;
-  const DocumentosScreen({super.key, required this.solicitudId});
+  final String clienteNombre;  // ← NUEVO
+  const DocumentosScreen({
+    super.key, 
+    required this.solicitudId,
+    required this.clienteNombre,  // ← NUEVO
+  });
 
   @override
   State<DocumentosScreen> createState() => _DocumentosScreenState();
@@ -306,11 +312,13 @@ class _DocumentosScreenState extends State<DocumentosScreen> {
               child: ElevatedButton.icon(
                 onPressed: _viewModel.todosObligatoriosListos
                     ? () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                '✅ Todos los documentos listos para enviar'),
-                            backgroundColor: Colors.green,
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => TransmisionScreen(
+                              solicitudId: _viewModel.solicitudId!,
+                              clienteNombre: widget.clienteNombre,  // ← CAMBIADO
+                            ),
                           ),
                         );
                       }

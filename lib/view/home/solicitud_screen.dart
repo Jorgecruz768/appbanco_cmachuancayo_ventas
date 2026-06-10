@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../viewmodel/solicitud_viewmodel.dart';
 import '../../ui/theme/app_theme.dart';
 import 'documentos_screen.dart';
+import 'buro_screen.dart';
 
 class SolicitudScreen extends StatefulWidget {
   const SolicitudScreen({super.key});
@@ -35,6 +36,16 @@ class _SolicitudScreenState extends State<SolicitudScreen> {
       if (mounted) setState(() {});
     });
   }
+  void _consultarBuro() {
+  print('🔍 Enviando a buró con solicitudId: ${_viewModel.solicitudId}');
+  Navigator.pushNamed(
+    context,
+    '/buro',
+    arguments: {
+      'solicitudId': _viewModel.solicitudId,
+    },
+  );
+}
 
   @override
   void dispose() {
@@ -454,102 +465,140 @@ class _SolicitudScreenState extends State<SolicitudScreen> {
   }
 
   // --- PASO 4: Confirmación ---
-  Widget _paso4() {
-    if (_viewModel.enviado) return _confirmacionEnvio();
+Widget _paso4() {
+  if (_viewModel.enviado) return _confirmacionEnvio();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _titulopaso('Confirmación', Icons.check_circle),
-        const SizedBox(height: 16),
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _titulopaso('Confirmación', Icons.check_circle),
+      const SizedBox(height: 16),
 
-        _tarjetaResumen('Solicitante', [
-          'Nombres: ${_viewModel.nombres} ${_viewModel.apellidos}',
-          'DNI: ${_viewModel.documento}',
-          'Teléfono: ${_viewModel.telefono}',
-          'Estado civil: ${_viewModel.estadoCivil}',
-        ]),
-        const SizedBox(height: 12),
+      _tarjetaResumen('Solicitante', [
+        'Nombres: ${_viewModel.nombres} ${_viewModel.apellidos}',
+        'DNI: ${_viewModel.documento}',
+        'Teléfono: ${_viewModel.telefono}',
+        'Estado civil: ${_viewModel.estadoCivil}',
+      ]),
+      const SizedBox(height: 12),
 
-        _tarjetaResumen('Negocio', [
-          'Nombre: ${_viewModel.nombreNegocio}',
-          'Tipo: ${_viewModel.tipoNegocio}',
-          'Dirección: ${_viewModel.direccionNegocio}',
-          'Antigüedad: ${_viewModel.antiguedadMeses} meses',
-          'Ingresos: S/. ${_viewModel.ingresosEstimados.toStringAsFixed(2)}',
-        ]),
-        const SizedBox(height: 12),
+      _tarjetaResumen('Negocio', [
+        'Nombre: ${_viewModel.nombreNegocio}',
+        'Tipo: ${_viewModel.tipoNegocio}',
+        'Dirección: ${_viewModel.direccionNegocio}',
+        'Antigüedad: ${_viewModel.antiguedadMeses} meses',
+        'Ingresos: S/. ${_viewModel.ingresosEstimados.toStringAsFixed(2)}',
+      ]),
+      const SizedBox(height: 12),
 
-        _tarjetaResumen('Condiciones del Crédito', [
-          'Monto: S/. ${_viewModel.montoSolicitado.toStringAsFixed(2)}',
-          'Plazo: ${_viewModel.plazoMeses} meses',
-          'Cuota estimada: S/. ${_viewModel.cuotaMensual.toStringAsFixed(2)}',
-          'TEA: ${_viewModel.tea}%',
-          'Garantía: ${_viewModel.garantia}',
-        ]),
-        const SizedBox(height: 20),
+      _tarjetaResumen('Condiciones del Crédito', [
+        'Monto: S/. ${_viewModel.montoSolicitado.toStringAsFixed(2)}',
+        'Plazo: ${_viewModel.plazoMeses} meses',
+        'Cuota estimada: S/. ${_viewModel.cuotaMensual.toStringAsFixed(2)}',
+        'TEA: ${_viewModel.tea}%',
+        'Garantía: ${_viewModel.garantia}',
+      ]),
+      const SizedBox(height: 20),
 
-        // Declaración
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.grisMedio,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.rojo),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.info_outline, color: AppTheme.rojo),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'El cliente declara que los datos proporcionados son veraces y correctos.',
-                  style: TextStyle(
-                    color: AppTheme.blanco,
-                    fontSize: 13,
-                  ),
+      // Declaración
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppTheme.grisMedio,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.rojo),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.info_outline, color: AppTheme.rojo),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'El cliente declara que los datos proporcionados son veraces y correctos.',
+                style: TextStyle(
+                  color: AppTheme.blanco,
+                  fontSize: 13,
                 ),
               ),
-            ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 20),
+
+      // ✅ PRIMERO: Botón enviar
+      SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: ElevatedButton.icon(
+          onPressed: _viewModel.isLoading
+              ? null
+              : () async {
+                  await _viewModel.enviarSolicitud();
+                  // Mostrar éxito y luego opción de buró
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('✅ Solicitud creada. Ahora puedes consultar buró.'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                },
+          icon: _viewModel.isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: AppTheme.blanco,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(Icons.send),
+          label: Text(
+            _viewModel.isLoading ? 'Enviando...' : 'Crear Solicitud',
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.rojo,
+            foregroundColor: AppTheme.blanco,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
-        const SizedBox(height: 20),
+      ),
+      const SizedBox(height: 12),
 
-        // Botón enviar
+      // ✅ DESPUÉS: Botón consultar buró (solo si ya hay solicitudId)
+      if (_viewModel.solicitudId != null)
         SizedBox(
           width: double.infinity,
           height: 50,
-          child: ElevatedButton.icon(
-            onPressed: _viewModel.isLoading
-                ? null
-                : () async {
-                    await _viewModel.enviarSolicitud();
-                  },
-            icon: _viewModel.isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: AppTheme.blanco,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Icon(Icons.send),
-            label: Text(
-              _viewModel.isLoading ? 'Enviando...' : 'Enviar al Comité',
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.rojo,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              print('🔍 Botón buró presionado - ID: ${_viewModel.solicitudId}');
+              Navigator.pushNamed(
+                context,
+                '/buro',
+                arguments: {
+                  'solicitudId': _viewModel.solicitudId,
+                },
+              );
+            },
+            icon: const Icon(Icons.security),
+            label: const Text('Consultar Buró (Opcional)'),
+            style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.blanco,
+              side: const BorderSide(color: AppTheme.blanco),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
           ),
         ),
-      ],
-    );
-  }
+    ],
+  );
+}
 
 Widget _confirmacionEnvio() {
   return Center(
@@ -582,7 +631,39 @@ Widget _confirmacionEnvio() {
           ),
         ),
         const SizedBox(height: 24),
-        // ✅ Botón para ir a documentos MANUALMENTE
+
+        // 🔥 BOTÓN CONSULTAR BURÓ (se muestra si ya hay solicitudId)
+        if (_viewModel.solicitudId != null) ...[
+          SizedBox(
+            width: 200,
+            height: 50,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                print('🔍 Botón buró presionado - ID: ${_viewModel.solicitudId}');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => BuroScreen(
+                      solicitudId: _viewModel.solicitudId,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.security),
+              label: const Text('Consultar Buró (Opcional)'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.blanco,
+                side: const BorderSide(color: AppTheme.blanco),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Botón para ir a documentos
         SizedBox(
           width: 200,
           height: 50,
@@ -594,6 +675,7 @@ Widget _confirmacionEnvio() {
                   MaterialPageRoute(
                     builder: (context) => DocumentosScreen(
                       solicitudId: _viewModel.solicitudId!,
+                      clienteNombre: '${_viewModel.nombres} ${_viewModel.apellidos}',
                     ),
                   ),
                 );
@@ -609,7 +691,6 @@ Widget _confirmacionEnvio() {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.rojo,
               foregroundColor: AppTheme.blanco,
-              
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
