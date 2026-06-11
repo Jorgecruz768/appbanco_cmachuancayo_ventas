@@ -75,6 +75,11 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
             onPressed: () => Navigator.pushNamed(context, '/buro'),
           ),
           IconButton(
+            icon: const Icon(Icons.list_alt, color: AppTheme.blanco),
+            tooltip: 'Mis solicitudes',
+            onPressed: () => Navigator.pushNamed(context, '/mis_solicitudes'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout, color: AppTheme.rojo),
             onPressed: () async {
               await _viewModel.logout();

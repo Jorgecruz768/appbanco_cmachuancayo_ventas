@@ -161,14 +161,53 @@ class SolicitudViewModel extends ChangeNotifier {
           .eq('user_id', user.id)
           .single();
 
+      // ------------------------------------------------------------------
+      // 1. Crear o buscar el cliente usando los datos del paso 1
+      // ------------------------------------------------------------------
+      String clienteId;
+      final clienteExistente = await _supabase
+          .from('clientes')
+          .select('id')
+          .eq('numero_documento', documento)
+          .maybeSingle();
+
+      if (clienteExistente != null) {
+        clienteId = clienteExistente['id'];
+      } else {
+        // Insertar nuevo cliente
+        final nuevoCliente = await _supabase.from('clientes').insert({
+          'numero_documento': documento,
+          'tipo_documento': 'DNI',
+          'nombres': nombres,
+          'apellidos': apellidos,
+          'fecha_nacimiento': fechaNacimiento.isNotEmpty ? fechaNacimiento : null,
+          'estado_civil': estadoCivil,
+          'telefono': telefono,
+          'email': email.isNotEmpty ? email : null,
+          'direccion': direccionNegocio, // dirección del negocio
+          'tipo_negocio': tipoNegocio,
+          'nombre_negocio': nombreNegocio,
+          'antiguedad_negocio_meses': antiguedadMeses,
+          'ingresos_estimados': ingresosEstimados,
+          'calificacion_sbs': 'Normal',
+        }).select();
+        clienteId = nuevoCliente[0]['id'];
+      }
+
+      // ------------------------------------------------------------------
+      // 2. Generar número de expediente
+      // ------------------------------------------------------------------
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final expNum = 'EXP-${timestamp.toString().substring(7)}';
 
-      // 🔴 CAMBIO IMPORTANTE: Agregar .select() para obtener el ID
+      // ------------------------------------------------------------------
+      // 3. Insertar la solicitud con el clienteId real
+      // ------------------------------------------------------------------
       final response = await _supabase.from('solicitudes_credito').insert({
         'numero_expediente': expNum,
         'asesor_id': asesor['id'],
         'agencia_id': asesor['agencia_id'],
+        'cliente_id': clienteId,      // <-- AHORA SÍ VINCULADO
         'tipo_negocio': tipoNegocio,
         'nombre_negocio': nombreNegocio,
         'antiguedad_negocio_meses': antiguedadMeses,
@@ -183,10 +222,9 @@ class SolicitudViewModel extends ChangeNotifier {
         'destino_credito': destinoCredito,
         'cuota_estimada': cuotaMensual,
         'tea_referencial': tea,
-        'estado': 'enviado',
+        'estado': 'recibido_comite',   // estado acorde a la transmisión
       }).select();
 
-      // 🔴 NUEVO: Guardar el ID de la solicitud creada
       solicitudId = response[0]['id'];
       numeroExpediente = expNum;
       enviado = true;
