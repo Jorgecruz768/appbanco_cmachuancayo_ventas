@@ -7,6 +7,8 @@ import '../view/home/solicitud_screen.dart';
 import '../view/home/buro_screen.dart';
 import '../view/home/transmision_screen.dart';
 import '../view/home/estado_solicitudes_screen.dart';
+import '../view/home/cobranza_screen.dart';
+import '../view/home/reportes_screen.dart';
 
 class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
@@ -16,6 +18,8 @@ class AppRouter {
     '/solicitud': (context) => const SolicitudScreen(),
     '/buro': (context) => const BuroScreen(),  // ← para navegación sin parámetros
     '/mis_solicitudes': (context) => const EstadoSolicitudesScreen(),
+    '/cobranza': (context) => const CobranzaScreen(),
+    '/reportes': (context) => const ReportesScreen(),
   };
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {

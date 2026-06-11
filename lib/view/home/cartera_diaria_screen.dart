@@ -49,46 +49,120 @@ class _CarteraDiariaScreenState extends State<CarteraDiariaScreen> {
     return Scaffold(
       backgroundColor: AppTheme.grisOscuro,
       appBar: AppBar(
-        backgroundColor: AppTheme.grisOscuro,
-        title: const Text(
-          'Caja Huancayo',
-          style: TextStyle(
-            color: AppTheme.blanco,
-            fontWeight: FontWeight.bold,
+  backgroundColor: AppTheme.grisOscuro,
+  title: const Text(
+    'Caja Huancayo',
+    style: TextStyle(
+      color: AppTheme.blanco,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+  centerTitle: true,
+  actions: [
+    PopupMenuButton<String>(
+      icon: const Icon(Icons.menu, color: AppTheme.blanco),
+      onSelected: (value) {
+        switch (value) {
+          case 'preevaluacion':
+            Navigator.pushNamed(context, '/preevaluacion');
+            break;
+          case 'solicitud':
+            Navigator.pushNamed(context, '/solicitud');
+            break;
+          case 'buro':
+            Navigator.pushNamed(context, '/buro');
+            break;
+          case 'mis_solicitudes':
+            Navigator.pushNamed(context, '/mis_solicitudes');
+            break;
+          case 'cobranza':
+            Navigator.pushNamed(context, '/cobranza');
+            break;
+          case 'reportes':
+            Navigator.pushNamed(context, '/reportes');
+            break;
+          case 'logout':
+            _viewModel.logout();
+            if (mounted) Navigator.pushReplacementNamed(context, '/');
+            break;
+        }
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 'preevaluacion',
+          child: Row(
+            children: [
+              Icon(Icons.person_add, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Nueva pre-evaluación'),
+            ],
           ),
         ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_add, color: AppTheme.blanco),
-            tooltip: 'Nueva pre-evaluación',
-            onPressed: () => Navigator.pushNamed(context, '/preevaluacion'),
+        const PopupMenuItem(
+          value: 'solicitud',
+          child: Row(
+            children: [
+              Icon(Icons.add_circle_outline, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Nueva solicitud'),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline, color: AppTheme.blanco),
-            tooltip: 'Nueva solicitud',
-            onPressed: () => Navigator.pushNamed(context, '/solicitud'),
+        ),
+        const PopupMenuItem(
+          value: 'buro',
+          child: Row(
+            children: [
+              Icon(Icons.security, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Consulta buró'),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.security, color: AppTheme.blanco),
-            tooltip: 'Consulta buró',
-            onPressed: () => Navigator.pushNamed(context, '/buro'),
+        ),
+        const PopupMenuItem(
+          value: 'mis_solicitudes',
+          child: Row(
+            children: [
+              Icon(Icons.list_alt, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Mis solicitudes'),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.list_alt, color: AppTheme.blanco),
-            tooltip: 'Mis solicitudes',
-            onPressed: () => Navigator.pushNamed(context, '/mis_solicitudes'),
+        ),
+        const PopupMenuItem(
+          value: 'cobranza',
+          child: Row(
+            children: [
+              Icon(Icons.warning, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Cartera vencida'),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppTheme.rojo),
-            onPressed: () async {
-              await _viewModel.logout();
-              if (!mounted) return;
-              Navigator.pushReplacementNamed(context, '/');
-            },
+        ),
+        const PopupMenuItem(
+          value: 'reportes',
+          child: Row(
+            children: [
+              Icon(Icons.bar_chart, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Reportes'),
+            ],
           ),
-        ],
-      ),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: 'logout',
+          child: Row(
+            children: [
+              Icon(Icons.logout, color: AppTheme.rojo),
+              SizedBox(width: 12),
+              Text('Cerrar sesión'),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ],
+),
 
       body: _viewModel.isLoading
           ? const Center(
