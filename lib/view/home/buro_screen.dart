@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../viewmodel/buro_viewmodel.dart';
 import '../../ui/theme/app_theme.dart';
-
+import 'documentos_screen.dart';
 class BuroScreen extends StatefulWidget {
-  final String? solicitudId;  // ← NUEVO: opcional
-  const BuroScreen({super.key, this.solicitudId});
+  final String? solicitudId;
+  /// true cuando se viene del flujo de visita (buró obligatorio antes de documentos)
+  final bool enFlujoVisita;
+  final String? clienteNombre;
+  final String? clienteDni;
+  const BuroScreen({
+    super.key,
+    this.solicitudId,
+    this.enFlujoVisita = false,
+    this.clienteNombre,
+    this.clienteDni,
+  });
 
   @override
   State<BuroScreen> createState() => _BuroScreenState();
@@ -21,9 +31,17 @@ class _BuroScreenState extends State<BuroScreen> {
   @override
   void initState() {
     super.initState();
-    print('📌 BuroScreen recibió solicitudId: ${widget.solicitudId}');
     if (widget.solicitudId != null) {
       _viewModel.solicitudId = widget.solicitudId;
+    }
+    // Pre-rellenar el DNI si viene del flujo de visita
+    if (widget.clienteDni != null && widget.clienteDni!.isNotEmpty) {
+      _dniCtrl.text = widget.clienteDni!;
+      _viewModel.dniConsultado = widget.clienteDni!;
+    }
+    if (widget.clienteNombre != null && widget.clienteNombre!.isNotEmpty) {
+      _nombreCtrl.text = widget.clienteNombre!;
+      _viewModel.clienteNombre = widget.clienteNombre!;
     }
     _viewModel.addListener(() {
       if (mounted) setState(() {});
@@ -202,6 +220,32 @@ class _BuroScreenState extends State<BuroScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
+            // --- Banner flujo de visita ---
+            if (widget.enFlujoVisita) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.orange.withValues(alpha: 0.6)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.lock_clock, color: Colors.orange, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Paso obligatorio: debes completar la consulta de buró antes de continuar con la toma de fotos.',
+                        style: TextStyle(color: Colors.orange, fontSize: 12, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             // --- Header ---
             Container(
               width: double.infinity,
@@ -302,7 +346,7 @@ class _BuroScreenState extends State<BuroScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: _viewModel.consentimientoDado
-                      ? Colors.green.withOpacity(0.15)
+                      ? Colors.green.withValues(alpha: 0.15)
                       : AppTheme.grisMedio,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
@@ -402,7 +446,7 @@ class _BuroScreenState extends State<BuroScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.2),
+                  color: Colors.red.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -423,70 +467,83 @@ class _BuroScreenState extends State<BuroScreen> {
     );
   }
 
-  Widget _mostrarResultado(ResultadoBuro r) {
-    // Si está en lista negra mostrar bloqueo
-    if (r.enListaNegra) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.red.withOpacity(0.15),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.red),
+  void _continuarADocumentos() {
+    if (widget.solicitudId == null) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DocumentosScreen(
+          solicitudId: widget.solicitudId!,
+          clienteNombre: widget.clienteNombre ?? '',
         ),
-        child: Column(
-          children: [
-            const Icon(Icons.block, color: Colors.red, size: 60),
-            const SizedBox(height: 12),
-            const Text(
-              'CLIENTE BLOQUEADO',
-              style: TextStyle(
-                color: Colors.red,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              r.motivoBloqueo ?? 'Cliente en lista de restricción',
-              style: const TextStyle(
-                color: AppTheme.blanco,
-                fontSize: 14,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: AppTheme.blanco,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text('Entendido'),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+      ),
+    );
+  }
 
-    // Resultado normal
+  Widget _mostrarResultado(ResultadoBuro r) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Semáforo SBS
+        if (r.bloqueaFlujo || r.enListaNegra) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.red),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.block, color: Colors.red, size: 48),
+                const SizedBox(height: 8),
+                const Text(
+                  'SOLICITUD BLOQUEADA — RECHAZO AUTOMÁTICO',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  r.motivoBloqueo ?? 'Cliente registrado en lista de inhabilitados SBS',
+                  style: const TextStyle(color: AppTheme.blanco, fontSize: 13),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'No puede continuar con el flujo de solicitud. El expediente quedó rechazado automáticamente.',
+                  style: TextStyle(color: AppTheme.grisTexto, fontSize: 12, height: 1.4),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.arrow_back),
+              label: const Text('Volver al expediente'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.grisMedio,
+                foregroundColor: AppTheme.blanco,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ] else ...[        // Semáforo SBS
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: _viewModel
                 .colorSemaforo(r.calificacionSbs)
-                .withOpacity(0.15),
+                .withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: _viewModel.colorSemaforo(r.calificacionSbs),
@@ -626,7 +683,29 @@ class _BuroScreenState extends State<BuroScreen> {
             ),
           ),
         ),
-      ],
+        const SizedBox(height: 12),
+
+        // --- Botón continuar solo si NO está bloqueado ---
+        if (widget.enFlujoVisita && widget.solicitudId != null && !r.bloqueaFlujo && !r.enListaNegra)
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: _continuarADocumentos,
+              icon: const Icon(Icons.camera_alt),
+              label: const Text(
+                'Continuar → Tomar Fotos de Documentos',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: AppTheme.blanco,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ], // Close the else ...[ array
+      ], // Close the children: [ array
     );
   }
 

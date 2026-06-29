@@ -4,20 +4,47 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.11.5
+  sdk: ^3.11.0
 
 dependencies:
   flutter:
     sdk: flutter
   image: ^4.9.1
   image_picker: ^1.2.2
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.5
   supabase_flutter: ^2.12.4
   url_launcher: ^6.3.2
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icons/app_icon.png
+  adaptive_icon_background: "#E30613"
+  adaptive_icon_foreground: assets/icons/app_icon.png
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/icons/app_icon.png
+    background_color: "#E30613"
+    theme_color: "#E30613"
+  windows:
+    generate: true
+    image_path: assets/icons/app_icon.png
+  macos:
+    generate: true
+    image_path: assets/icons/app_icon.png
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/

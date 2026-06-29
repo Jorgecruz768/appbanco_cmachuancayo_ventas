@@ -13,8 +13,16 @@ class AuthOficialViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Email fijo del usuario en Supabase
-      final email = 'oc20240081@cajahuancayo.com.pe';  // ← CAMBIADO
+      // Mapeo dinámico de códigos a correos electrónicos de Supabase
+      String email = '';
+      final codigoLimpio = codigo.trim().toUpperCase();
+      if (codigoLimpio == 'AD-2024-001') {
+        email = 'admin@cajahuancayo.com.pe';
+      } else if (codigoLimpio == 'OC-2024-081') {
+        email = 'oc20240081@cajahuancayo.com.pe';
+      } else {
+        email = '${codigoLimpio.toLowerCase().replaceAll('-', '')}@cajahuancayo.com.pe';
+      }
 
       final response = await _supabase.auth.signInWithPassword(
         email: email,
@@ -41,6 +49,23 @@ class AuthOficialViewModel extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<String?> obtenerPerfilUsuario() async {
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) return null;
+
+      final response = await _supabase
+          .from('asesores_negocio')
+          .select('perfil')
+          .eq('user_id', user.id)
+          .single();
+
+      return response['perfil'] as String?;
+    } catch (e) {
+      return null;
     }
   }
 

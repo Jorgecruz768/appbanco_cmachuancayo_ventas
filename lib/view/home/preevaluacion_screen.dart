@@ -385,12 +385,19 @@ class _PreEvaluacionScreenState extends State<PreEvaluacionScreen> {
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      'Solicitud formal disponible en M5'),
-                                  backgroundColor: Colors.green,
-                                ),
+                              Navigator.pushNamed(
+                                context,
+                                '/solicitud',
+                                arguments: {
+                                  'preevaluacion': true,
+                                  'nombres': _viewModel.nombres,
+                                  'apellidos': _viewModel.apellidos,
+                                  'documento': _viewModel.documento,
+                                  'tipoNegocio': _viewModel.tipoNegocio,
+                                  'ingresos': _viewModel.ingresosEstimados,
+                                  'monto': _viewModel.montoSolicitado,
+                                  'destino': _viewModel.destinoCredito,
+                                },
                               );
                             },
                             icon: const Icon(Icons.arrow_forward),

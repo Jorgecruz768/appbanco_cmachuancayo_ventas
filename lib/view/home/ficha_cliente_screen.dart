@@ -164,6 +164,122 @@ class _FichaClienteScreenState extends State<FichaClienteScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      // --- Oferta Preaprobada ---
+                      if (_viewModel.ofertaPreaprobada != null) ...[
+                        _seccion(
+                          titulo: '🔥 Oferta Preaprobada Disponible',
+                          hijo: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.rojo.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppTheme.rojo, width: 1.5),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Monto Máximo',
+                                              style: TextStyle(color: AppTheme.grisTexto, fontSize: 12),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'S/. ${(_viewModel.ofertaPreaprobada!['monto_maximo'] as num).toStringAsFixed(0)}',
+                                              style: const TextStyle(
+                                                color: AppTheme.rojo,
+                                                fontSize: 22,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            const Text(
+                                              'Plazo Sugerido',
+                                              style: TextStyle(color: AppTheme.grisTexto, fontSize: 12),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '${_viewModel.ofertaPreaprobada!['plazo_sugerido_meses']} meses',
+                                              style: const TextStyle(
+                                                color: AppTheme.blanco,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    const Divider(color: AppTheme.grisTexto, height: 20),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'TEA Referencial: ${_viewModel.ofertaPreaprobada!['tea_referencial']}%',
+                                          style: const TextStyle(color: AppTheme.blanco, fontSize: 13),
+                                        ),
+                                        Text(
+                                          'Confianza: ${_viewModel.ofertaPreaprobada!['score_confianza']}%',
+                                          style: const TextStyle(color: Colors.green, fontSize: 13, fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    Navigator.pushNamed(
+                                      context,
+                                      '/solicitud',
+                                      arguments: {
+                                        'preaprobado': true,
+                                        'clienteId': widget.clienteId,
+                                        'nombres': _viewModel.nombre,
+                                        'apellidos': _viewModel.apellidos,
+                                        'documento': _viewModel.documento,
+                                        'telefono': _viewModel.telefono,
+                                        'direccion': _viewModel.direccion,
+                                        'monto': (_viewModel.ofertaPreaprobada!['monto_maximo'] as num).toDouble(),
+                                        'plazo': _viewModel.ofertaPreaprobada!['plazo_sugerido_meses'],
+                                        'tea': (_viewModel.ofertaPreaprobada!['tea_referencial'] as num).toDouble(),
+                                        'tipoNegocio': _viewModel.tipoNegocio,
+                                        'nombreNegocio': _viewModel.nombreNegocio,
+                                        'ingresos': _viewModel.ingresosEstimados,
+                                      },
+                                    );
+                                  },
+                                  icon: const Icon(Icons.arrow_forward),
+                                  label: const Text('Iniciar Solicitud Preaprobada'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.green,
+                                    foregroundColor: AppTheme.blanco,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // --- Datos de contacto ---
                       _seccion(
@@ -242,6 +358,31 @@ class _FichaClienteScreenState extends State<FichaClienteScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      // --- Comportamiento de Pagos ---
+                      if (_viewModel.creditos.isNotEmpty) ...[
+                        _seccion(
+                          titulo: 'Comportamiento de Pagos (Historial)',
+                          hijo: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Días de atraso por crédito registrado',
+                                style: TextStyle(color: AppTheme.grisTexto, fontSize: 12),
+                              ),
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 120,
+                                child: CustomPaint(
+                                  painter: HistorialPagosPainter(_viewModel.creditos),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // --- Historial crediticio ---
                       _seccion(
@@ -452,4 +593,77 @@ class _FichaClienteScreenState extends State<FichaClienteScreen> {
       ),
     );
   }
+}
+
+class HistorialPagosPainter extends CustomPainter {
+  final List<CreditoHistorial> creditos;
+  HistorialPagosPainter(this.creditos);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (creditos.isEmpty) return;
+
+    final paintLine = Paint()
+      ..color = AppTheme.grisTexto.withOpacity(0.3)
+      ..strokeWidth = 2.0;
+
+    final paintDot = Paint()..style = PaintingStyle.fill;
+    final paintText = TextPainter(textDirection: TextDirection.ltr);
+
+    double stepX = size.width / (creditos.length + 1);
+    
+    // Dibujar línea horizontal base
+    canvas.drawLine(Offset(0, size.height - 30), Offset(size.width, size.height - 30), paintLine);
+
+    for (int i = 0; i < creditos.length; i++) {
+      final c = creditos[i];
+      double x = stepX * (i + 1);
+      
+      double maxMoraRepresentable = 60.0;
+      double yVal = (c.diasMora.toDouble() / maxMoraRepresentable) * (size.height - 60);
+      if (yVal > size.height - 60) yVal = size.height - 60;
+      double y = (size.height - 30) - yVal;
+
+      Color color = Colors.green;
+      if (c.diasMora > 0 && c.diasMora <= 15) {
+        color = Colors.orange;
+      } else if (c.diasMora > 15) {
+        color = Colors.red;
+      }
+
+      final paintBar = Paint()
+        ..color = color.withOpacity(0.4)
+        ..style = PaintingStyle.fill;
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(x - 12, y, x + 12, size.height - 30),
+          const Radius.circular(4),
+        ),
+        paintBar,
+      );
+
+      paintDot.color = color;
+      canvas.drawCircle(Offset(x, y), 6, paintDot);
+
+      final textSpan = TextSpan(
+        text: c.producto.split(' ').first,
+        style: const TextStyle(color: Colors.white70, fontSize: 10),
+      );
+      paintText.text = textSpan;
+      paintText.layout();
+      paintText.paint(canvas, Offset(x - paintText.width / 2, size.height - 22));
+
+      final scoreSpan = TextSpan(
+        text: c.diasMora > 0 ? '${c.diasMora}d' : 'OK',
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+      );
+      paintText.text = scoreSpan;
+      paintText.layout();
+      paintText.paint(canvas, Offset(x - paintText.width / 2, y - 18));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

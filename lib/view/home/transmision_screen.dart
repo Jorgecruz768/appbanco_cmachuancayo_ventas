@@ -5,9 +5,9 @@ import '../../ui/theme/app_theme.dart';
 class TransmisionScreen extends StatefulWidget {
   final String solicitudId;
   final String clienteNombre;
-  
+
   const TransmisionScreen({
-    super.key, 
+    super.key,
     required this.solicitudId,
     required this.clienteNombre,
   });
@@ -28,6 +28,12 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
     _viewModel.addListener(() {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
   }
 
   Color _colorPaso(String estado) {
@@ -91,10 +97,10 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
                 color: AppTheme.rojo,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'Enviar al Comité',
                     style: TextStyle(
                       color: AppTheme.blanco,
@@ -103,8 +109,10 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
                     ),
                   ),
                   Text(
-                    'Transmisión electrónica al sistema central',
-                    style: TextStyle(
+                    widget.clienteNombre.isNotEmpty
+                        ? 'Cliente: ${widget.clienteNombre}'
+                        : 'Transmisión electrónica al sistema central',
+                    style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 13,
                     ),
@@ -114,9 +122,11 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
             ),
             const SizedBox(height: 20),
 
-            // --- Checklist de requisitos ---
+            // ── CHECKLIST PREVIA (antes de iniciar) ───────────────────────
             if (!_viewModel.isTransmitiendo &&
-                !_viewModel.transmisionCompleta) ...[
+                !_viewModel.transmisionCompleta &&
+                !_viewModel.transmisionFallida &&
+                _viewModel.pasoActual < 0) ...[
               const Text(
                 'Verificación previa',
                 style: TextStyle(
@@ -149,7 +159,7 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.15),
+                    color: Colors.orange.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.orange),
                   ),
@@ -224,10 +234,11 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
               ),
             ],
 
-            // --- Progreso de transmisión ---
+            // ── PROGRESO DE TRANSMISIÓN ────────────────────────────────────
             if (_viewModel.isTransmitiendo ||
                 _viewModel.transmisionCompleta ||
-                _viewModel.transmisionFallida) ...[
+                _viewModel.transmisionFallida ||
+                _viewModel.pasoActual >= 0) ...[
               const Text(
                 'Progreso de transmisión',
                 style: TextStyle(
@@ -314,13 +325,13 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
                 },
               ),
 
-              // Error
+              // ── Error de transmisión ─────────────────────────────────────
               if (_viewModel.transmisionFallida) ...[
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.15),
+                    color: Colors.red.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.red),
                   ),
@@ -350,79 +361,112 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
                   ),
                 ),
               ],
-            ],
 
-            // --- Confirmación final ---
-            if (_viewModel.transmisionCompleta) ...[
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.green),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 60,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      '¡Transmisión Exitosa!',
-                      style: TextStyle(
+
+
+              // ── Éxito: expediente recibido por el comité ─────────────────
+              if (_viewModel.transmisionCompleta) ...[
+                const SizedBox(height: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.green),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
                         color: Colors.green,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+                        size: 60,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Número de expediente:',
-                      style: TextStyle(color: AppTheme.grisTexto),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _viewModel.numeroExpediente ?? '',
-                      style: const TextStyle(
-                        color: AppTheme.rojo,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Tiempo estimado de respuesta: ${_viewModel.tiempoEstimado}',
-                      style: const TextStyle(
-                        color: AppTheme.grisTexto,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          _viewModel.limpiar();
-                          Navigator.pushReplacementNamed(
-                              context, '/cartera');
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.rojo,
-                          foregroundColor: AppTheme.blanco,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        '¡Expediente enviado al comité!',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
                         ),
-                        child: const Text('Volver a la Cartera'),
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Número de expediente:',
+                        style: TextStyle(color: AppTheme.grisTexto),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _viewModel.numeroExpediente ?? '',
+                        style: const TextStyle(
+                          color: AppTheme.rojo,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Nota informativa
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.grisOscuro,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.info_outline,
+                                color: AppTheme.grisTexto, size: 18),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'La solicitud está en manos del comité.\n'
+                                'Solo ellos pueden aprobar o rechazar.\n'
+                                'Puedes ver el estado actualizado desde '
+                                '"Mis Solicitudes" en la app del cliente o '
+                                'en la plataforma web.',
+                                style: TextStyle(
+                                  color: AppTheme.grisTexto,
+                                  fontSize: 12,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Tiempo estimado de respuesta: ${_viewModel.tiempoEstimado}',
+                        style: const TextStyle(
+                          color: AppTheme.grisTexto,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            _viewModel.limpiar();
+                            Navigator.pushReplacementNamed(context, '/cartera');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.rojo,
+                            foregroundColor: AppTheme.blanco,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text('Volver a la Cartera'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ],
         ),
@@ -439,7 +483,7 @@ class _TransmisionScreenState extends State<TransmisionScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: completo
-              ? Colors.green.withOpacity(0.5)
+              ? Colors.green.withValues(alpha: 0.5)
               : Colors.grey[700]!,
         ),
       ),

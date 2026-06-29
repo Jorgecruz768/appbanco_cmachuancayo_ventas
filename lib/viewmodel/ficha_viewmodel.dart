@@ -45,6 +45,9 @@ class FichaViewModel extends ChangeNotifier {
   // Créditos
   List<CreditoHistorial> creditos = [];
 
+  // Oferta preaprobada
+  Map<String, dynamic>? ofertaPreaprobada;
+
   bool isLoading = false;
   String? errorMensaje;
 
@@ -136,6 +139,23 @@ class FichaViewModel extends ChangeNotifier {
           fechaDesembolso: c['fecha_desembolso'] ?? '',
         );
       }).toList();
+
+      // Cargar oferta preaprobada
+      final hoy = DateTime.now().toIso8601String().substring(0, 10);
+      try {
+        final preResponse = await _supabase
+            .from('creditos_preaprobados')
+            .select()
+            .eq('cliente_id', clienteId)
+            .eq('vigente', true)
+            .gte('fecha_vencimiento', hoy)
+            .maybeSingle();
+        ofertaPreaprobada = preResponse;
+        print('🎁 Oferta preaprobada cargada: $ofertaPreaprobada');
+      } catch (e) {
+        print('⚠️ Error al cargar preaprobado: $e');
+        ofertaPreaprobada = null;
+      }
 
       isLoading = false;
       notifyListeners();

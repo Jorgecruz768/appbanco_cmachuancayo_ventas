@@ -9,6 +9,7 @@ import '../view/home/transmision_screen.dart';
 import '../view/home/estado_solicitudes_screen.dart';
 import '../view/home/cobranza_screen.dart';
 import '../view/home/reportes_screen.dart';
+import '../view/home/admin_web_screen.dart';
 
 class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
@@ -20,6 +21,7 @@ class AppRouter {
     '/mis_solicitudes': (context) => const EstadoSolicitudesScreen(),
     '/cobranza': (context) => const CobranzaScreen(),
     '/reportes': (context) => const ReportesScreen(),
+    '/admin_web': (context) => const AdminWebScreen(),
   };
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {

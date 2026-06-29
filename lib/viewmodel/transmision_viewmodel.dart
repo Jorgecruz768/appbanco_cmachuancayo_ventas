@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/offline_storage.dart';
 
 class PasoTransmision {
   final String titulo;
-  final String descripcion;
+  String descripcion;
   String estado; // pendiente / en_proceso / completado / error
 
   PasoTransmision({
@@ -20,7 +22,9 @@ class TransmisionViewModel extends ChangeNotifier {
   String solicitudId = '';
   String clienteNombre = '';
 
-  // --- Pasos del proceso ---
+  // --- Pasos visibles (solo hasta recepción del comité) ---
+  // Evaluación y Decisión del comité NO se muestran aquí:
+  // el comité las gestiona desde la plataforma web admin.
   final List<PasoTransmision> pasos = [
     PasoTransmision(
       titulo: 'Validando datos',
@@ -42,6 +46,10 @@ class TransmisionViewModel extends ChangeNotifier {
       titulo: 'Solicitud enviada',
       descripcion: 'Transmisión completada',
     ),
+    PasoTransmision(
+      titulo: 'Recepción del comité',
+      descripcion: 'En espera en la bandeja del comité',
+    ),
   ];
 
   // --- Estado ---
@@ -58,6 +66,7 @@ class TransmisionViewModel extends ChangeNotifier {
   bool documentosCompletos = false;
   bool firmaCliente = false;
   bool buroConsultado = false;
+  StreamSubscription? _streamSubscription;
 
   void inicializar(String idSolicitud, String nombreCliente) {
     solicitudId = idSolicitud;
@@ -66,18 +75,42 @@ class TransmisionViewModel extends ChangeNotifier {
 
   Future<void> verificarRequisitos() async {
     try {
-      // Verificar documentos obligatorios
+      if (solicitudId.startsWith('offline_')) {
+        final drafts = await OfflineStorage.cargarDrafts();
+        final draft = drafts.firstWhere(
+          (d) => d.id == solicitudId,
+          orElse: () => throw Exception('Borrador offline no encontrado'),
+        );
+
+        final hasPhotos = draft.dniAnversoPath != null &&
+            draft.dniReversoPath != null &&
+            draft.fotoNegocioPath != null &&
+            draft.fotoVisitaPath != null;
+
+        documentosCompletos = hasPhotos;
+        buroConsultado = true; // Buró simulado local
+        formularioCompleto = true;
+        firmaCliente = draft.firmaBase64.isNotEmpty;
+        notifyListeners();
+        return;
+      }
+
       final docsResponse = await _supabase
           .from('solicitudes_documentos')
           .select('tipo_documento')
           .eq('solicitud_id', solicitudId);
 
-      final documentosSubidos = (docsResponse as List).map((d) => d['tipo_documento']).toList();
-      final obligatorios = ['dni_anverso', 'dni_reverso', 'foto_negocio', 'foto_visita'];
-      final todosSubidos = obligatorios.every((doc) => documentosSubidos.contains(doc));
-      documentosCompletos = todosSubidos;
+      final documentosSubidos =
+          (docsResponse as List).map((d) => d['tipo_documento']).toList();
+      final obligatorios = [
+        'dni_anverso',
+        'dni_reverso',
+        'foto_negocio',
+        'foto_visita'
+      ];
+      documentosCompletos =
+          obligatorios.every((doc) => documentosSubidos.contains(doc));
 
-      // Verificar consulta de buró
       final buroResponse = await _supabase
           .from('consultas_buro')
           .select('id')
@@ -85,14 +118,12 @@ class TransmisionViewModel extends ChangeNotifier {
           .maybeSingle();
 
       buroConsultado = buroResponse != null;
-
-      // El formulario se considera completo porque ya se creó la solicitud
       formularioCompleto = true;
-      firmaCliente = true; // La firma ya se obtuvo en la solicitud
+      firmaCliente = true;
 
       notifyListeners();
     } catch (e) {
-      print('Error verificando requisitos: $e');
+      debugPrint('Error verificando requisitos: $e');
     }
   }
 
@@ -122,21 +153,48 @@ class TransmisionViewModel extends ChangeNotifier {
 
     for (var paso in pasos) {
       paso.estado = 'pendiente';
+      // restaurar descripciones por si se reintenta
     }
+    pasos[0].descripcion = 'Verificando formulario completo';
+    pasos[1].descripcion = 'Verificando documentos obligatorios';
+    pasos[2].descripcion = 'Guardando en sistema central';
+    pasos[3].descripcion = 'Generando número de expediente';
+    pasos[4].descripcion = 'Transmisión completada';
+    pasos[5].descripcion = 'En espera en la bandeja del comité';
     notifyListeners();
 
     try {
+      // ── MODO OFFLINE ──────────────────────────────────────────────────────
+      if (solicitudId.startsWith('offline_')) {
+        numeroExpediente = 'EXP-OFFLINE-${solicitudId.substring(8, 12)}';
+
+        for (int i = 0; i < pasos.length; i++) {
+          pasoActual = i;
+          pasos[i].estado = 'en_proceso';
+          if (i == 2) pasos[i].descripcion = 'Guardado en cola local';
+          notifyListeners();
+          await Future.delayed(const Duration(milliseconds: 700));
+          pasos[i].estado = 'completado';
+          notifyListeners();
+        }
+
+        isTransmitiendo = false;
+        transmisionCompleta = true;
+        notifyListeners();
+        return;
+      }
+
+      // ── MODO ONLINE ───────────────────────────────────────────────────────
       final user = _supabase.auth.currentUser;
       if (user == null) throw Exception('Sin sesión activa');
 
-      final asesor = await _supabase
+      await _supabase
           .from('asesores_negocio')
           .select('id, agencia_id')
           .eq('user_id', user.id)
           .single();
 
-      // ----- CORRECCIÓN: Obtener el número de expediente existente -----
-      // No generar uno nuevo, usar el que ya tiene la solicitud
+      // Obtener o generar número de expediente
       final solicitudData = await _supabase
           .from('solicitudes_credito')
           .select('numero_expediente')
@@ -146,40 +204,52 @@ class TransmisionViewModel extends ChangeNotifier {
       if (solicitudData != null && solicitudData['numero_expediente'] != null) {
         numeroExpediente = solicitudData['numero_expediente'];
       } else {
-        // Solo en caso extremo (no debería ocurrir) generamos uno nuevo
         final timestamp = DateTime.now().millisecondsSinceEpoch;
         numeroExpediente = 'EXP-${timestamp.toString().substring(7)}';
       }
-      // ---------------------------------------------------------------
 
-      for (int i = 0; i < pasos.length; i++) {
+      // ── Pasos 0–4: animación local de transmisión técnica ─────────────────
+      for (int i = 0; i < 5; i++) {
         pasoActual = i;
         pasos[i].estado = 'en_proceso';
         notifyListeners();
 
-        await Future.delayed(const Duration(milliseconds: 1200));
+        await Future.delayed(const Duration(milliseconds: 900));
 
-        // Paso 3 (índice 2): Actualizar solicitud en Supabase
+        // En el paso 2 actualizamos la DB a 'recibido_comite'.
+        // Si el await tiene éxito (sin excepción), el estado EN LA DB es definitivo.
         if (i == 2) {
-          await _supabase
-              .from('solicitudes_credito')
-              .update({
-                'estado': 'recibido_comite',
-                'numero_expediente': numeroExpediente,   // Usa el expediente existente
-                'updated_at': DateTime.now().toIso8601String(),
-              })
-              .eq('id', solicitudId);
+          await _supabase.from('solicitudes_credito').update({
+            'estado': 'recibido_comite',
+            'numero_expediente': numeroExpediente,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('id', solicitudId);
         }
 
         pasos[i].estado = 'completado';
         notifyListeners();
       }
 
-      transmisionCompleta = true;
-      isTransmitiendo = false;
+      // ── Paso 5: Recepción del comité ──────────────────────────────────────
+      // La DB ya tiene 'recibido_comite' desde el paso i==2 (arriba).
+      // NO necesitamos esperar el Realtime para saber que llegó — el await
+      // de Supabase ya garantizó la escritura. Completamos el paso de inmediato.
+      pasoActual = 5;
+      pasos[5].estado = 'en_proceso';
+      pasos[5].descripcion = 'Confirmando recepción...';
       notifyListeners();
+
+      // Pequeña pausa visual para que el usuario vea el paso 5 animándose
+      await Future.delayed(const Duration(milliseconds: 800));
+
+      pasos[5].estado = 'completado';
+      pasos[5].descripcion = 'Solicitud en bandeja del comité ✓';
+      isTransmitiendo = false;
+      transmisionCompleta = true;
+      notifyListeners();
+
     } catch (e) {
-      if (pasoActual >= 0) {
+      if (pasoActual >= 0 && pasoActual < pasos.length) {
         pasos[pasoActual].estado = 'error';
       }
       transmisionFallida = true;
@@ -196,6 +266,7 @@ class TransmisionViewModel extends ChangeNotifier {
   }
 
   void limpiar() {
+    _streamSubscription?.cancel();
     isTransmitiendo = false;
     transmisionCompleta = false;
     transmisionFallida = false;
@@ -211,6 +282,18 @@ class TransmisionViewModel extends ChangeNotifier {
     for (var paso in pasos) {
       paso.estado = 'pendiente';
     }
+    pasos[0].descripcion = 'Verificando formulario completo';
+    pasos[1].descripcion = 'Verificando documentos obligatorios';
+    pasos[2].descripcion = 'Guardando en sistema central';
+    pasos[3].descripcion = 'Generando número de expediente';
+    pasos[4].descripcion = 'Transmisión completada';
+    pasos[5].descripcion = 'En espera en la bandeja del comité';
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _streamSubscription?.cancel();
+    super.dispose();
   }
 }

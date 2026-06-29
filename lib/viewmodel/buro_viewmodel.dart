@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/simulacion_buro.dart';
 
 class ResultadoBuro {
   final String calificacionSbs;
@@ -8,6 +9,7 @@ class ResultadoBuro {
   final double mayorDeuda;
   final int diasMayorMora;
   final bool enListaNegra;
+  final bool bloqueaFlujo;
   final String? motivoBloqueo;
   final String interpretacion;
 
@@ -18,24 +20,35 @@ class ResultadoBuro {
     required this.mayorDeuda,
     required this.diasMayorMora,
     required this.enListaNegra,
+    required this.bloqueaFlujo,
     this.motivoBloqueo,
     required this.interpretacion,
   });
+
+  factory ResultadoBuro.fromSimulacion(SimulacionBuroResult sim) => ResultadoBuro(
+        calificacionSbs: sim.calificacionSbs,
+        entidadesConDeuda: sim.entidadesConDeuda,
+        deudaTotalPen: sim.deudaTotalPen,
+        mayorDeuda: sim.mayorDeuda,
+        diasMayorMora: sim.diasMayorMora,
+        enListaNegra: sim.enListaNegra,
+        bloqueaFlujo: sim.bloqueaFlujo,
+        motivoBloqueo: sim.motivoBloqueo,
+        interpretacion: sim.interpretacion,
+      );
 }
 
 class BuroViewModel extends ChangeNotifier {
   final _supabase = Supabase.instance.client;
 
-  // --- Estado ---
   bool isLoading = false;
   bool consentimientoDado = false;
   String? errorMensaje;
   ResultadoBuro? resultado;
   String firmaBase64 = '';
   bool consultaRealizada = false;
-  String? solicitudId;  // ← AGREGAR
+  String? solicitudId;
 
-  // --- Cliente actual ---
   String clienteId = '';
   String clienteNombre = '';
   String dniConsultado = '';
@@ -75,11 +88,15 @@ class BuroViewModel extends ChangeNotifier {
     }
   }
 
-  // Simulación de Edge Function de buró
   Future<void> consultarBuro() async {
-    print('💾 Insertando buró con solicitudId: $solicitudId');
     if (!consentimientoDado) {
       errorMensaje = 'Se requiere consentimiento del cliente';
+      notifyListeners();
+      return;
+    }
+
+    if (dniConsultado.replaceAll(RegExp(r'\D'), '').length != 8) {
+      errorMensaje = 'El DNI debe tener 8 dígitos';
       notifyListeners();
       return;
     }
@@ -89,7 +106,6 @@ class BuroViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Simular respuesta del buró según DNI
       await Future.delayed(const Duration(seconds: 2));
 
       final user = _supabase.auth.currentUser;
@@ -101,103 +117,48 @@ class BuroViewModel extends ChangeNotifier {
           .eq('user_id', user.id)
           .single();
 
-      // Simulación de resultado según último dígito del DNI
-      final ultimoDigito = int.tryParse(
-            dniConsultado.isNotEmpty
-                ? dniConsultado[dniConsultado.length - 1]
-                : '0',
-          ) ??
-          0;
-
-      String calificacion;
-      int entidades;
-      double deudaTotal;
-      double mayorDeuda;
-      int diasMora;
-      bool enListaNegra = false;
-      String? motivoBloqueo;
-
-      if (ultimoDigito <= 6) {
-        calificacion = 'Normal';
-        entidades = ultimoDigito % 3;
-        deudaTotal = ultimoDigito * 1500.0;
-        mayorDeuda = ultimoDigito * 800.0;
-        diasMora = 0;
-      } else if (ultimoDigito == 7) {
-        calificacion = 'CPP';
-        entidades = 2;
-        deudaTotal = 12000.0;
-        mayorDeuda = 8000.0;
-        diasMora = 15;
-      } else if (ultimoDigito == 8) {
-        calificacion = 'Deficiente';
-        entidades = 3;
-        deudaTotal = 25000.0;
-        mayorDeuda = 15000.0;
-        diasMora = 45;
-      } else {
-        calificacion = 'Normal';
-        entidades = 1;
-        deudaTotal = 5000.0;
-        mayorDeuda = 5000.0;
-        diasMora = 0;
-        enListaNegra = true;
-        motivoBloqueo = 'Cliente registrado en lista de inhabilitados SBS';
+      if (clienteId.isEmpty && solicitudId != null) {
+        final sol = await _supabase
+            .from('solicitudes_credito')
+            .select('cliente_id')
+            .eq('id', solicitudId!)
+            .maybeSingle();
+        if (sol != null && sol['cliente_id'] != null) {
+          clienteId = sol['cliente_id'].toString();
+        }
       }
 
-      // Generar interpretación automática
-      String interpretacion;
-      if (enListaNegra) {
-        interpretacion =
-            'ALERTA: Cliente en lista de restricción. No procede evaluación.';
-      } else if (diasMora == 0 && entidades <= 1) {
-        interpretacion =
-            'Cliente con historial limpio en $entidades entidad(es). '
-            'Deuda total S/. ${deudaTotal.toStringAsFixed(0)}. '
-            'Sin mora histórica. Recomendación: proceder con la evaluación.';
-      } else if (diasMora > 0 && diasMora <= 30) {
-        interpretacion =
-            'Cliente con $entidades entidades activas y $diasMora días de mora. '
-            'Deuda total S/. ${deudaTotal.toStringAsFixed(0)}. '
-            'Recomendación: evaluar con cautela.';
-      } else {
-        interpretacion =
-            'Cliente con historial negativo. $diasMora días de mora máxima. '
-            'Deuda total S/. ${deudaTotal.toStringAsFixed(0)}. '
-            'Recomendación: requiere comité especial.';
+      final sim = simularBuroPorDni(dniConsultado);
+      resultado = ResultadoBuro.fromSimulacion(sim);
+
+      try {
+        if (solicitudId != null && !solicitudId!.startsWith('offline_')) {
+          await _supabase.from('consultas_buro').insert({
+            'asesor_id': asesor['id'],
+            'cliente_id': clienteId.isNotEmpty ? clienteId : null,
+            'solicitud_id': solicitudId,
+            'dni_consultado': dniConsultado.replaceAll(RegExp(r'\D'), ''),
+            'calificacion_sbs': sim.calificacionSbs,
+            'entidades_con_deuda': sim.entidadesConDeuda,
+            'deuda_total_pen': sim.deudaTotalPen,
+            'mayor_deuda': sim.mayorDeuda,
+            'dias_mayor_mora': sim.diasMayorMora,
+            'firma_consentimiento_base64': firmaBase64,
+            'resultado_json': sim.toResultadoJson(),
+          });
+          
+          if (sim.bloqueaFlujo) {
+            await _supabase.from('solicitudes_credito').update({
+              'estado': 'rechazado',
+              'motivo_rechazo': sim.motivoBloqueo ??
+                  'Rechazo automático por restricción SBS (lista de inhabilitados)',
+              'updated_at': DateTime.now().toIso8601String(),
+            }).eq('id', solicitudId!);
+          }
+        }
+      } catch (dbErr) {
+        debugPrint('Buró guardado localmente (se sincronizará más tarde). Detalle: $dbErr');
       }
-
-      resultado = ResultadoBuro(
-        calificacionSbs: calificacion,
-        entidadesConDeuda: entidades,
-        deudaTotalPen: deudaTotal,
-        mayorDeuda: mayorDeuda,
-        diasMayorMora: diasMora,
-        enListaNegra: enListaNegra,
-        motivoBloqueo: motivoBloqueo,
-        interpretacion: interpretacion,
-      );
-
-      // Guardar en Supabase
-      await _supabase.from('consultas_buro').insert({
-        'asesor_id': asesor['id'],
-        'cliente_id': clienteId.isNotEmpty ? clienteId : null,
-        'solicitud_id': solicitudId,
-         // ← AGREGAR
-        'dni_consultado': dniConsultado,
-        'calificacion_sbs': calificacion,
-        'entidades_con_deuda': entidades,
-        'deuda_total_pen': deudaTotal,
-        'mayor_deuda': mayorDeuda,
-        'dias_mayor_mora': diasMora,
-        'firma_consentimiento_base64': firmaBase64,
-        'resultado_json': {
-          'calificacion': calificacion,
-          'entidades': entidades,
-          'deuda_total': deudaTotal,
-          'en_lista_negra': enListaNegra,
-        },
-      });
 
       consultaRealizada = true;
       isLoading = false;

@@ -1,11 +1,11 @@
 {
-    "name": "appbanco_cmachuancayo_ventas",
-    "short_name": "appbanco_cmachuancayo_ventas",
+    "name": "Caja Huancayo Ventas",
+    "short_name": "Caja Huancayo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#E30613",
+    "theme_color": "#E30613",
+    "description": "Portal oficial de crédito y ventas - Caja Huancayo",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
